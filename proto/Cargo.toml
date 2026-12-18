@@ -1,0 +1,22 @@
+[package]
+name = "ari-relay-proto"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The relay's wire: the Noise channels, the frames and the stream multiplexer"
+
+[dependencies]
+# Same pin and features as the Ari Deck app's: one Noise library in the app.
+snow = { version = "=0.10.0", default-features = false, features = ["use-curve25519", "use-aes-gcm", "use-chacha20poly1305", "use-sha2", "use-getrandom"] }
+tokio = { version = "1", features = ["io-util", "sync", "time", "rt", "macros", "net"] }
+# The WebSocket outer layer (`ws`), written here and kept small: the upgrade's head is parsed by
+# httparse, the accept value is SHA-1 (aws-lc-rs, already under rustls — the provider the app and the
+# relay use), the client's masks are random.
+httparse = "1"
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+base64 = "0.22"
+getrandom = "0.3"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "sync", "time", "rt-multi-thread", "macros", "net", "test-util"] }

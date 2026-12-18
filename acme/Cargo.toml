@@ -1,0 +1,47 @@
+[package]
+name = "ari-acme"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "A small ACME client (RFC 8555) that proves a name with TLS-ALPN-01 (RFC 8737)"
+# The tests are listed below: `tests/fake_acme.rs` and `tests/der_walk.rs` are helper modules, not
+# test binaries of their own.
+autotests = false
+
+# Every dependency is a crate and major/minor version the Ari Deck app already links, so linking this
+# into the app adds no second HTTP or crypto stack.
+[dependencies]
+# Without a provider of its own: the client is the caller's, built after the caller installed its
+# provider (aws-lc-rs, post-quantum key exchange first — the app's `base::http`, the relay's `cert`).
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider", "json"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["std", "aws-lc-rs"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+# Throwaway keys for the tests. The version `p256` expects.
+rand_core = { version = "0.6", features = ["std"] }
+
+[[test]]
+name = "obtain"
+path = "tests/obtain.rs"
+
+[[test]]
+name = "certs"
+path = "tests/certs.rs"
+
+[[test]]
+name = "renew"
+path = "tests/renew.rs"

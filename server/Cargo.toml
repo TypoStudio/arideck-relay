@@ -1,0 +1,46 @@
+[package]
+name = "ari-relay"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The relay: routes browsers by TLS SNI and Ari Deck guests by label to a host's tunnel, and reads neither"
+
+[lib]
+name = "ari_relay"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ari-relay"
+path = "src/main.rs"
+
+[dependencies]
+ari-relay-proto = { path = "../proto" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal", "fs"] }
+# The config file and the state file.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Grant codes are kept as their SHA-256; keys and codes are written in base64url.
+sha2 = "0.10"
+base64 = "0.22"
+# A fresh grant code, and the ACME keys. Already in the tree through snow.
+getrandom = "0.3"
+# The relay's own name: its TLS (aws-lc-rs with the post-quantum key exchange
+# first, as the app — `cert::tls_provider`), its certificate by ACME. Only that name's TLS ends
+# here; every service name's goes through unread.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+ari-acme = { path = "../acme" }
+# Without a provider of its own: it takes the process's default, `cert::install_tls_provider`'s.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "test-util"] }
+# The fake ACME CA of acme/tests, for the own name's certificate by ACME.
+rustls-webpki = { version = "0.103", default-features = false, features = ["std"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+rand_core = { version = "0.6", features = ["std"] }

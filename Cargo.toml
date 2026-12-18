@@ -1,0 +1,14 @@
+# The relay: its own workspace, apart from the app. `proto` is the wire
+# both sides speak; `server` is the relay program. Nothing of the app is linked into the relay.
+[workspace]
+resolver = "2"
+members = ["proto", "server", "acme"]
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+panic = "abort"
+lto = "thin"

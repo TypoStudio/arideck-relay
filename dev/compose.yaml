@@ -1,0 +1,67 @@
+# A local trial of the relay (README.md): the relay, a test ACME CA (Pebble, Let's Encrypt's
+# own test server) and Pebble's test DNS, which answers every name with the relay's address — so
+# the relay's own certificate and the hosts' service certificates are both issued through the real
+# TLS-ALPN-01 path, and nothing reaches the internet's Let's Encrypt.
+#
+# Everything is named ari-relay-dev-*. Start with ./up.sh (it makes the key, the codes and the
+# config first); stop and remove with: docker compose -f dev/compose.yaml down -v
+name: ari-relay-dev
+
+services:
+  relay:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: ari-relay-dev/relay:local
+    container_name: ari-relay-dev-relay
+    restart: unless-stopped
+    volumes:
+      - ari-relay-dev-data:/data
+      # The config and Pebble's HTTPS root, read-only: a folder, not single files (a file rewritten
+      # in place can reach the container late through Docker's file sharing).
+      - ./.local/etc:/etc/ari-relay:ro
+    ports:
+      # Loopback only. Another host port: ARI_RELAY_DEV_PORT=8443 ./up.sh
+      - "127.0.0.1:${ARI_RELAY_DEV_PORT:-443}:443"
+    networks:
+      ari-relay-dev:
+        ipv4_address: 10.231.47.10
+    depends_on: [pebble]
+
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:latest
+    container_name: ari-relay-dev-pebble
+    restart: unless-stopped
+    command: ["-config", "/etc/pebble/pebble-config.json", "-dnsserver", "10.231.47.11:8053"]
+    environment:
+      PEBBLE_VA_NOSLEEP: "1"
+      PEBBLE_WFE_NONCEREJECT: "0"
+    volumes:
+      - ./pebble-config.json:/etc/pebble/pebble-config.json:ro
+    ports:
+      - "127.0.0.1:14000:14000"
+      - "127.0.0.1:15000:15000"
+    networks:
+      ari-relay-dev:
+        ipv4_address: 10.231.47.12
+    depends_on: [dns]
+
+  dns:
+    image: ghcr.io/letsencrypt/pebble-challtestsrv:latest
+    container_name: ari-relay-dev-dns
+    restart: unless-stopped
+    command: ["-defaultIPv4", "10.231.47.10", "-defaultIPv6", "", "-http01", "", "-https01", "", "-tlsalpn01", "", "-doh", "", "-management", ""]
+    networks:
+      ari-relay-dev:
+        ipv4_address: 10.231.47.11
+
+networks:
+  ari-relay-dev:
+    name: ari-relay-dev
+    ipam:
+      config:
+        - subnet: 10.231.47.0/24
+
+volumes:
+  ari-relay-dev-data:
+    name: ari-relay-dev-data
